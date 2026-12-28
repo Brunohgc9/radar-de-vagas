@@ -1,0 +1,17 @@
+:root{color-scheme:light dark;--f:#f7f7f4;--c:#fff;--t:#1c211b;--m:#5b6459;--l:#dcdfd8;--v:#176b43;--sv:#fff;--a:#8a4b00}
+@media(prefers-color-scheme:dark){:root{--f:#161815;--c:#1f221e;--t:#e9ece6;--m:#a2aa9f;--l:#343931;--v:#6fd09f;--sv:#10231a;--a:#e8b063}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--f);color:var(--t);font:16px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:900px;margin:auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:center}h1{font-size:24px;margin:0}p{margin:4px 0;color:var(--m)}
+input,select,button{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:8px;padding:9px 12px;min-height:44px}
+button{cursor:pointer}button:disabled{opacity:.6}.principal{background:var(--v);color:var(--sv);border-color:var(--v);font-weight:600}.texto{background:none;border:0;color:var(--m);text-decoration:underline}
+:focus-visible{outline:2px solid var(--v);outline-offset:2px}
+#entrada{max-width:380px;padding-top:18vh}form{display:grid;gap:14px;margin-top:20px}label{display:grid;gap:6px}#erro{color:var(--a)}.oculto{position:absolute;width:1px;height:1px;min-height:0;padding:0;opacity:0;pointer-events:none}
+.aviso-caixa{background:var(--c);border:1px solid var(--l);border-radius:8px;padding:14px;margin-top:16px}
+.filtros{display:grid;grid-template-columns:1fr repeat(3,auto);gap:8px;margin:18px 0}
+ul{list-style:none;padding:0;margin:0;border:1px solid var(--l);border-radius:8px;background:var(--c)}
+li{display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px}li+li{border-top:1px solid var(--l)}
+a{color:inherit;font-weight:600;overflow-wrap:anywhere}.meta{color:var(--m);font-size:14.5px}.nova{color:var(--v);font-weight:600}.alerta{color:var(--a);font-size:14.5px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:start}.aviso-caixa .acoes{margin-top:10px}#mais{width:100%;margin-top:12px}details{margin-top:24px;color:var(--m)}summary{padding:8px 0;cursor:pointer}details a{font-weight:400}
+@media(max-width:680px){.filtros{grid-template-columns:1fr 1fr}.filtros input,#est{grid-column:1/-1}li{grid-template-columns:1fr}}

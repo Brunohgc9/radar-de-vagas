@@ -3,13 +3,9 @@ on:
   schedule:
     - cron: '3-59/10 * * * *'
   workflow_dispatch:
-    inputs:
-      teste:
-        description: Enviar uma notificação de teste
-        type: boolean
-        default: false
 permissions:
-  contents: write
+  contents: read
+  id-token: write
 concurrency:
   group: buscar
   cancel-in-progress: false
@@ -17,6 +13,8 @@ jobs:
   buscar:
     runs-on: ubuntu-latest
     timeout-minutes: 9
+    env:
+      SITE: https://radar-de-vagas-SITE.vercel.app
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -29,22 +27,8 @@ jobs:
           mkdir -p "$HOME/obscura" && tar -xzf /tmp/obscura.tar.gz -C "$HOME/obscura"
           echo "OBSCURA=$(find "$HOME/obscura" -type f -name obscura | head -1)" >> "$GITHUB_ENV"
       - name: Ler o estado anterior
-        run: |
-          mkdir -p dados
-          if git ls-remote --exit-code origin refs/heads/dados >/dev/null; then
-            git fetch --depth 1 origin dados
-            git show FETCH_HEAD:vagas.json > dados/vagas.json
-          else
-            [ $? -eq 2 ] || true
-          fi
+        run: node sincronizar.mjs baixar
       - name: Buscar
         run: node radar.mjs
-      - name: Publicar a lista
-        run: |
-          cd dados
-          git init -q -b dados
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vagas.json
-          git commit -qm "Lista de vagas $(date -u +%FT%TZ)"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dados
+      - name: Enviar ao site e notificar
+        run: node sincronizar.mjs enviar

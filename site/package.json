@@ -1,0 +1,2 @@
+{ "name": "radar-de-vagas", "private": true, "type": "module", "engines": { "node": "24.x" },
+  "dependencies": { "@vercel/blob": "^3.0.1", "jose": "^6.0.0", "web-push": "^4.0.0" } }

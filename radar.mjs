@@ -22,7 +22,7 @@ try {
   async function rodar(nome) {
     const f = F[nome], st = banco.fontes[nome] ??= {};
     try {
-      const giro = st.giro ?? 0, primeira = f.rodizio ? giro < f.rodizio : !st.ultimoOk, lista = await f.coletar(nav, giro), vistos = new Set();
+      const giro = Math.floor(Date.now() / 6e5), primeira = !st.desde || (f.rodizio && Date.now() - new Date(st.desde) < 3 * 36e5), lista = await f.coletar(nav, giro), vistos = new Set();
       let detalhes = 0;
       for (const v of lista) {
         if (!v.id || !v.titulo || !/^https:\/\//.test(v.url)) continue;
@@ -42,7 +42,7 @@ try {
         if (!velha && !primeira) novas.push(nova);
       }
       for (const k of Object.keys(banco.vagas)) if (k.startsWith(nome + ':') && !vistos.has(k) && !(f.rodizio && Date.now() - new Date(banco.vagas[k].ultimaVez) < 1728e5)) delete banco.vagas[k];
-      Object.assign(st, { ultimoOk: agora, total: lista.length, erro: null, ...(f.rodizio && { giro: giro + 1 }) });
+      Object.assign(st, { desde: st.desde ?? agora, ultimoOk: agora, total: lista.length, erro: null });
     } catch (e) { st.erro = String(e.message ?? e).slice(0, 120); }
   }
   async function fila(nomes, n, pausa = 0) { const q = [...nomes]; await Promise.all(Array.from({ length: n }, async () => { for (let x; (x = q.shift());) { await rodar(x); if (pausa) await new Promise(r => setTimeout(r, pausa)); } })); }

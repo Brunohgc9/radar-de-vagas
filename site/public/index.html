@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Radar de vagas</title><meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7f7f4" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#161815" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icone-192.png"><link rel="apple-touch-icon" href="/icone-192.png"><link rel="stylesheet" href="/estilo.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<main id="entrada" hidden>
+  <h1>Radar de vagas</h1>
+  <form id="login" method="post">
+    <label id="campo-codigo" hidden>Código de ativação<input id="codigo" name="codigo" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <input class="oculto" type="text" name="username" value="dono" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+    <label>Senha<input id="senha" name="senha" type="password" autocomplete="current-password" required aria-describedby="erro"></label>
+    <p id="dica" hidden>Pelo menos 12 caracteres.</p>
+    <p id="erro" role="alert"></p>
+    <button class="principal" id="enviar">Entrar</button>
+    <button type="button" class="texto" id="trocar">Primeiro acesso ou esqueci a senha</button>
+  </form>
+</main>
+<main id="painel" hidden>
+  <header><h1>Radar de vagas</h1><button id="sair" class="texto">Sair</button></header>
+  <p id="resumo" role="status"></p>
+  <section id="aviso" class="aviso-caixa" hidden><p id="aviso-texto"></p><div class="acoes"><button id="aviso-acao" class="principal"></button><button id="instalar" hidden>Instalar app</button></div></section>
+  <div class="filtros">
+    <input id="q" type="search" placeholder="Buscar cargo ou empresa" aria-label="Buscar cargo ou empresa">
+    <select id="reg" aria-label="Região"><option value="br">Brasil e remoto</option><option value="exterior">Exterior</option><option value="">Todas as regiões</option></select>
+    <select id="niv" aria-label="Nível"><option value="">Todos os níveis</option><option value="estágio">Estágio</option><option value="júnior">Júnior</option><option value="pleno">Pleno</option><option value="não informado">Não informado</option><option value="fde">Forward deployed</option></select>
+    <select id="est" aria-label="Situação"><option value="">Pendentes</option><option value="aplicada">Aplicadas</option><option value="descartada">Descartadas</option></select>
+  </div>
+  <ul id="lista"></ul>
+  <button id="mais" hidden>Mostrar mais</button>
+  <details><summary>Fontes e ajustes</summary><p id="manuais"></p><p><button id="testar">Testar notificação</button> <button id="desligar">Desligar neste aparelho</button></p><p id="retorno" role="status"></p><div id="fontes"></div></details>
+</main>
+</body></html>
