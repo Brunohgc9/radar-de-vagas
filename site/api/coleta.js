@@ -1,4 +1,5 @@
 // Entrada exclusiva da rotina do GitHub Actions deste repositório, provada por token OIDC (sem segredo guardado).
+import { gunzipSync } from 'node:zlib';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { gravar, json, ler } from './_comum.js';
 import { avisar } from './_push.js';
@@ -11,12 +12,18 @@ async function autorizado(req) {
 }
 export async function GET(req) {
   if (!await autorizado(req)) return json({}, 401);
-  return json(await ler('vagas.json') ?? { vagas: {}, fontes: {} });
+  const { detalhes, ...banco } = await ler('vagas.json') ?? { vagas: {}, fontes: {} };
+  if (!detalhes) for (const v of Object.values(banco.vagas)) v.det = false;
+  return json(banco);
 }
 export async function PUT(req) {
   if (!await autorizado(req)) return json({}, 401);
-  const { banco, alertas } = await req.json();
+  let c; try { c = JSON.parse(gunzipSync(Buffer.from(await req.arrayBuffer()), { maxOutputLength: 30e6 })); } catch { return json({ erro: 'formato' }, 400); }
+  const { banco, alertas, detalhes = {} } = c;
   if (!banco?.vagas || !Array.isArray(alertas)) return json({ erro: 'formato' }, 400);
+  // As descrições ficam só no site; a rotina manda apenas as que faltam.
+  const antigos = (await ler('vagas.json'))?.detalhes ?? {};
+  banco.detalhes = Object.fromEntries(Object.keys(banco.vagas).flatMap(k => { const d = detalhes[k] ?? antigos[k]; return d ? [[k, d]] : []; }));
   await gravar('vagas.json', banco);
   return json(await avisar(alertas));
 }

@@ -1,15 +1,11 @@
-const $ = i => document.getElementById(i);
-const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-const link = (x, u) => { if (!/^https:\/\//.test(u)) return el('span', '', x); const a = el('a', '', x); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
-const api = async (rota, metodo = 'GET', dado) => {
-  const r = await fetch('/api/' + rota, { method: metodo, headers: dado ? { 'Content-Type': 'application/json' } : {}, body: dado && JSON.stringify(dado) });
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && rota !== 'entrar') { D = null; mostrar('entrada'); }
-  if (!r.ok) throw new Error(j.erro || 'Não foi possível falar com o servidor. Tente de novo.');
-  return j;
-};
-let D = null, limite = 60, primeiro = false, convite = null, E = {};
-try { E = JSON.parse(localStorage.radar || '{}'); } catch {}
+import { $, S, abrir, agir, api, botao, el, fechar, idade, link, recado, tentar, textoVaga } from './nucleo.js';
+import { calcular } from './calculo.js';
+import { abrirAplicar, abrirProcesso, desenharProcessos } from './processos.js';
+import { desenharMetricas } from './metricas.js';
+import { desenharGuia } from './guia.js';
+let D = null, limite = 60, primeiro = false, convite = null;
+S.sair = () => { D = S.D = null; fechar(); mostrar('entrada'); };
+S.mudou = () => { if (D) desenharTela(); };
 let emp = new Set(); try { emp = new Set(JSON.parse(localStorage.empresas || '[]')); } catch {}
 const mostrar = q => { $('entrada').hidden = q !== 'entrada'; $('painel').hidden = q !== 'painel'; };
 
@@ -26,27 +22,47 @@ $('login').onsubmit = async e => {
 };
 $('sair').onclick = async () => { await desligar().catch(() => {}); await api('entrar', 'DELETE').catch(() => {}); location.reload(); };
 
-const idade = d => { if (!d) return 'data não informada'; const h = (Date.now() - new Date(d)) / 36e5; return h < 1 ? 'agora há pouco' : h < 24 ? `há ${Math.floor(h)} h` : `há ${Math.floor(h / 24)} d`; };
-const quando = v => new Date(v.publicada || v.vistaEm);
-function marcar(k, s) { if (s) E[k] = s; else delete E[k]; try { localStorage.radar = JSON.stringify(E); } catch {} desenhar(); }
+const TELAS = { vagas: desenhar, processos: desenharProcessos, metricas: desenharMetricas, guia: desenharGuia };
+const tela = () => TELAS[location.hash.slice(1)] ? location.hash.slice(1) : 'vagas';
+function desenharTela() {
+  const t = tela();
+  for (const k in TELAS) { $('tela-' + k).hidden = k !== t; const a = document.querySelector(`nav a[href="#${k}"]`); if (k === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  TELAS[t]();
+}
+addEventListener('hashchange', () => { if (D) { desenharTela(); scrollTo(0, 0); } });
+
+const quando = v => new Date(v.publicada || v.vistaEm), nova = v => !v.base && Date.now() - new Date(v.vistaEm) < 864e5;
+const aplicadas = () => new Map(S.P.candidaturas.filter(c => c.chave).map(c => [c.chave, c.id]));
+const estadoDe = (v, A) => A.has(v.chave) ? 'aplicada' : S.P.descartadas[v.chave] ? 'descartada' : '';
+const fatos = v => [v.nivel === 'não informado' ? 'nível não informado' : v.nivel, v.fde && 'forward deployed', v.modelo, v.salario].filter(Boolean);
+const descartar = (v, desfazer) => b => tentar(b.target, async () => { await agir({ acao: 'descartar', chave: v.chave, desfazer }); fechar(); recado(desfazer ? 'A vaga voltou para a lista.' : 'Vaga descartada. Ela continua no filtro “Descartadas”.'); });
+function acoesVaga(v, A) {
+  const s = estadoDe(v, A), r = x => `${x}: ${v.titulo}, ${v.empresa}`;
+  if (s === 'aplicada') return [botao('Ver processo', '', () => abrirProcesso(A.get(v.chave)), r('Ver processo'))];
+  return [botao('Apliquei', '', () => abrirAplicar(v), r('Apliquei')), s ? botao('Restaurar', 'texto', descartar(v, true), r('Restaurar')) : botao('Descartar', 'texto', descartar(v, false), r('Descartar'))];
+}
+async function abrirVaga(v) {
+  const corpo = el('div', '', el('p', 'suave', 'Carregando a descrição…')), n = v.empresa === 'Google' ? calcular(S.P).google : null;
+  abrir(v.titulo, el('p', '', el('strong', '', v.empresa), `, ${v.local}`), el('p', 'etiquetas', ...fatos(v).map(x => el('span', 'etiqueta', x))), el('p', 'suave', `Publicada ${idade(v.publicada)}. O radar viu ${idade(v.vistaEm)}.`),
+    v.avisos.length ? el('p', 'alerta', 'Atenção: ' + v.avisos.join('; ') + '.') : null, n != null ? el('p', n >= 3 ? 'alerta' : 'suave', `O Google aceita 3 candidaturas a cada 30 dias. Você registrou ${n}.`) : null,
+    el('div', 'acoes', link('Abrir e aplicar', v.url, 'botao principal'), ...acoesVaga(v, aplicadas())), corpo);
+  try { const { detalhe } = await api('vagas?detalhe=' + encodeURIComponent(v.chave)); corpo.replaceChildren(...textoVaga(detalhe)); } catch (e) { corpo.replaceChildren(el('p', 'alerta', e.message)); }
+}
+const periodo = d => { const a = new Date(); a.setHours(0, 0, 0, 0); const n = (a - new Date(d)) / 864e5; return n <= 0 ? 'Hoje' : n <= 1 ? 'Ontem' : n <= 7 ? 'Últimos 7 dias' : n <= 30 ? 'Últimos 30 dias' : 'Mais antigas'; };
 function desenhar() {
-  const q = $('q').value.toLowerCase(), r = $('reg').value, n = $('niv').value, s = $('est').value;
-  const semEmpresa = D.vagas.filter(v => (E[v.chave] || '') === s && (!r || (r === 'br' ? v.regiao !== 'exterior' : v.regiao === r)) && (!n || (n === 'fde' ? v.fde : v.nivel === n)) && (!q || (v.titulo + ' ' + v.empresa).toLowerCase().includes(q)));
+  const q = $('q').value.trim().toLowerCase(), r = $('reg').value, n = $('niv').value, s = $('est').value, A = aplicadas();
+  const semEmpresa = D.vagas.filter(v => estadoDe(v, A) === s && (!r || (r === 'br' ? v.regiao !== 'exterior' : v.regiao === r)) && (!n || (n === 'fde' ? v.fde : v.nivel === n)) && (!q || `${v.titulo} ${v.empresa} ${v.local} ${(v.tecnologias ?? []).join(' ')}`.toLowerCase().includes(q)));
   desenharEmpresas(semEmpresa);
-  const L = semEmpresa.filter(v => !emp.size || emp.has(v.empresa)).sort((a, b) => quando(b) - quando(a));
-  $('lista').replaceChildren(...L.slice(0, limite).map(v => {
-    const li = el('li'), c = el('div'), m = el('div', 'meta');
-    if (!v.base && Date.now() - new Date(v.vistaEm) < 864e5) m.append(el('span', 'nova', 'Nova '));
-    if (v.fde) m.append(el('span', 'nova', 'Forward deployed '));
-    m.append(`${v.empresa} · ${v.nivel === 'não informado' ? 'nível não informado' : v.nivel} · ${v.local} · ${idade(v.publicada)}`);
-    c.append(link(v.titulo, v.url), m); if (v.avisos.length) c.append(el('div', 'alerta', v.avisos.join(' · ')));
-    const a = el('div', 'acoes'), b = (t, x) => { const k = el('button', '', t); k.setAttribute('aria-label', `${t}: ${v.titulo}`); k.onclick = () => marcar(v.chave, x); a.append(k); };
-    if (s) b('Desfazer', ''); else { b('Apliquei', 'aplicada'); b('Descartar', 'descartada'); }
-    li.append(c, a); return li;
-  }));
-  if (!L.length) $('lista').append(el('li', '', D.vagas.length ? 'Nenhuma vaga com esses filtros.' : 'A primeira busca ainda não terminou. Volte em alguns minutos.'));
+  const L = semEmpresa.filter(v => !emp.size || emp.has(v.empresa)).sort((a, b) => quando(b) - quando(a)), partes = []; let atual = '', ul;
+  for (const v of L.slice(0, limite)) {
+    const p = periodo(quando(v)); if (p !== atual) { atual = p; partes.push(el('h2', '', p), ul = el('ul', 'linhas')); }
+    const b = botao('', 'linha', () => abrirVaga(v)); b.append(el('strong', '', v.titulo), el('span', 'suave', `${v.empresa}, ${v.local}`), el('span', 'etiquetas', nova(v) && el('span', 'etiqueta nova', 'Nova'), ...fatos(v).map(x => el('span', 'etiqueta', x)), ...v.avisos.map(x => el('span', 'etiqueta alerta', x))));
+    ul.append(el('li', '', b, el('time', 'suave', idade(v.publicada)), el('div', 'acoes', ...acoesVaga(v, A))));
+  }
+  $('lista').replaceChildren(...partes);
+  if (!L.length) $('lista').append(el('p', 'vazio', D.vagas.length ? 'Nenhuma vaga com esses filtros.' : 'A primeira busca ainda não terminou. Volte em alguns minutos.'));
   $('mais').hidden = L.length <= limite;
-  $('resumo').textContent = `${L.length} vagas nesta visão. ${D.geradoEm ? 'Lista atualizada ' + idade(D.geradoEm) + '.' : ''}`;
+  $('resumo').textContent = `${L.length} ${L.length === 1 ? 'vaga' : 'vagas'}${D.geradoEm ? ', lista atualizada ' + idade(D.geradoEm) : ''}`;
 }
 // Várias empresas ao mesmo tempo; a escolha fica salva neste aparelho. O número respeita os outros filtros.
 let caixas = new Map();
@@ -78,9 +94,15 @@ async function sincronizarAvisos() {
 async function textoAvisos() { $('emp-avisos').textContent = !await inscricao() ? '' : emp.size ? 'Os avisos deste aparelho seguem só as empresas marcadas.' : 'Sem empresa marcada, os avisos chegam de todas.'; }
 $('emp-limpar').onclick = () => { emp.clear(); salvarEmpresas(); };
 $('emp-q').addEventListener('input', () => { if (D) desenhar(); });
+// As marcações antigas ficavam só no aparelho; passam para a conta uma única vez.
+async function trazerDoAparelho() {
+  let E; try { E = JSON.parse(localStorage.radar || 'null'); } catch {} if (!E) return;
+  const tem = new Set(D.vagas.map(v => v.chave)), A = aplicadas(), lote = Object.entries(E).flatMap(([chave, s]) => s === 'descartada' ? [{ acao: 'descartar', chave }] : s === 'aplicada' && tem.has(chave) && !A.has(chave) ? [{ acao: 'aplicar', chave, nota: 'Trazida das marcações antigas. Confira a data.' }] : []);
+  try { for (let i = 0; i < lote.length; i += 300) S.P = await api('processos', 'POST', { lote: lote.slice(i, i + 300) }); localStorage.radarAntigo = localStorage.radar; delete localStorage.radar; } catch {}
+}
 async function carregar() {
-  try { D = await api('vagas'); } catch (x) { if (!D && $('entrada').hidden) { mostrar('painel'); $('resumo').textContent = x.message; } return; }
-  mostrar('painel'); desenhar();
+  try { const [d, p] = await Promise.all([api('vagas'), api('processos')]); D = S.D = d; S.P = p; } catch (x) { if (!D && $('entrada').hidden) { mostrar('painel'); $('resumo').textContent = x.message; } return; }
+  mostrar('painel'); await trazerDoAparelho(); desenharTela();
   $('manuais').replaceChildren('Sem coleta automática, confira direto: ', ...Object.entries(D.manuais).flatMap(([n, u], i) => [i ? ', ' : '', link(n, u)]));
   $('fontes').replaceChildren(...Object.entries(D.fontes).map(([n, s]) => el('div', s.erro ? 'alerta' : '', `${n}: ${s.erro ? 'falhou na última busca' : s.total + ' vagas lidas'}`)));
   await situacao(); await sincronizarAvisos();
@@ -122,6 +144,6 @@ $('testar').onclick = async () => { try { const r = await api('aparelho', 'POST'
 async function desligar() { const s = await inscricao(); if (!s) return; await api('aparelho', 'DELETE', { endpoint: s.endpoint }); await s.unsubscribe(); }
 $('desligar').onclick = async () => { try { await desligar(); $('retorno').textContent = 'Notificações desligadas neste aparelho.'; await situacao(); } catch (x) { $('retorno').textContent = x.message; } };
 
-let ultima = Date.now(); const atualizar = () => { if (D && !document.hidden && Date.now() - ultima > 3e5) { ultima = Date.now(); carregar(); } };
+let ultima = Date.now(); const atualizar = () => { if (D && !document.hidden && !$('painel-lateral').open && Date.now() - ultima > 3e5) { ultima = Date.now(); carregar(); } };
 document.addEventListener('visibilitychange', atualizar); setInterval(atualizar, 6e4);
 carregar();

@@ -1,6 +1,7 @@
 import { readFile, writeFile, rename, mkdir, rm, stat } from 'node:fs/promises';
 import { criarColetor, abrirNavegador } from './fontes.mjs';
 import { triagem, classificar } from './filtro.mjs';
+import { extrair } from './detalhes.mjs';
 const aqui = p => new URL(p, import.meta.url);
 const lerJson = async (p, padrao) => { try { return JSON.parse(await readFile(aqui(p), 'utf8')); } catch (e) { if (e.code === 'ENOENT') return padrao; throw e; } };
 const gravar = async (p, s) => { await writeFile(aqui(p + '.novo'), s); await rename(aqui(p + '.novo'), aqui(p)); };
@@ -17,13 +18,14 @@ try {
   cfg.obscura = process.env.OBSCURA ?? cfg.obscura;
   const banco = await lerJson('./dados/vagas.json', { vagas: {}, fontes: {} });
   banco.ignoradas ??= {};   // vagas que a descrição mostrou serem sênior: não reler a cada rodada
-  const F = criarColetor(cfg), t0 = Date.now(), agora = new Date().toISOString(), novas = [];
+  const F = criarColetor(cfg), t0 = Date.now(), agora = new Date().toISOString(), novas = [], detalhes = {};   // detalhes: só o que o site ainda não tem
+  let cota = 90;   // descrições antigas a completar por rodada
 
   async function rodar(nome) {
     const f = F[nome], st = banco.fontes[nome] ??= {};
     try {
       const giro = Math.floor(Date.now() / 6e5), primeira = !st.desde || (f.rodizio && Date.now() - new Date(st.desde) < 3 * 36e5), lista = await f.coletar(nav, giro), vistos = new Set();
-      let detalhes = 0;
+      let lidas = 0;
       for (const v of lista) {
         if (!v.id || !v.titulo || !/^https:\/\//.test(v.url)) continue;
         const chave = `${nome}:${v.id}`; if (vistos.has(chave)) continue; vistos.add(chave);
@@ -31,13 +33,16 @@ try {
         const velha = banco.vagas[chave];
         if (banco.ignoradas[chave] && !v.descricao) { banco.ignoradas[chave] = agora; vistos.delete(chave); continue; }
         let descricao = v.descricao, cl;
-        if (!descricao && velha?.lida) cl = { nivel: velha.nivel, avisos: velha.avisos };
+        if (!descricao && velha?.lida && (velha.det || !f.detalhar || cota <= 0)) cl = { nivel: velha.nivel, avisos: velha.avisos };
         else {
-          if (!descricao && f.detalhar && (!f.rodizio || detalhes++ < 2)) descricao = await f.detalhar(v).catch(() => '');
+          if (velha?.lida && !velha.det) cota--;
+          if (!descricao && f.detalhar && (!f.rodizio || lidas++ < 2)) descricao = await f.detalhar(v).catch(() => '');
           cl = classificar({ ...v, descricao }, tri);
         }
         if (!cl) { banco.ignoradas[chave] = agora; vistos.delete(chave); continue; }
-        const nova = { titulo: v.titulo, url: v.url, local: v.local, publicada: v.publicada, empresa: nome, ...tri, ...cl, lida: !!descricao || !!velha?.lida, vistaEm: velha?.vistaEm ?? agora, ultimaVez: agora, base: velha ? velha.base : primeira };
+        const extra = descricao && !velha?.det ? extrair({ ...v, descricao }) : null;
+        if (extra) detalhes[chave] = extra;
+        const nova = { titulo: v.titulo, url: v.url, local: v.local, publicada: v.publicada, empresa: nome, ...tri, ...cl, lida: !!descricao || !!velha?.lida, det: !!extra || !!velha?.det, modelo: extra?.modelo ?? velha?.modelo ?? null, salario: extra?.salario ?? velha?.salario ?? null, vistaEm: velha?.vistaEm ?? agora, ultimaVez: agora, base: velha ? velha.base : primeira };
         banco.vagas[chave] = nova;
         if (!velha && !primeira) novas.push(nova);
       }
@@ -58,10 +63,11 @@ try {
   for (const [k, d] of Object.entries(banco.ignoradas)) if (Date.now() - new Date(d) > 7 * 864e5) delete banco.ignoradas[k];
   Object.assign(banco, { geradoEm: agora, manuais: cfg.manuais });
   await gravar('./dados/vagas.json', JSON.stringify(banco));
+  await gravar('./dados/detalhes.json', JSON.stringify(detalhes));
   const alertar = novas.filter(v => v.regiao !== 'exterior').sort((a, b) => new Date(b.publicada ?? agora) - new Date(a.publicada ?? agora));
   await gravar('./alertas.json', JSON.stringify(alertar.map(v => ({ empresa: v.empresa, titulo: v.titulo, texto: `${v.empresa} · ${v.nivel} · ${v.local}`.slice(0, 140), url: v.url }))));
   const ruins = Object.entries(banco.fontes).filter(([, s]) => s.erro);
-  const resumo = `${agora} | ${((Date.now() - t0) / 1000).toFixed(0)}s | fontes ok ${Object.keys(banco.fontes).length - ruins.length}/${Object.keys(banco.fontes).length} | vagas ${Object.keys(banco.vagas).length} | novas ${novas.length} | alertas ${alertar.length}`;
+  const resumo = `${agora} | ${((Date.now() - t0) / 1000).toFixed(0)}s | fontes ok ${Object.keys(banco.fontes).length - ruins.length}/${Object.keys(banco.fontes).length} | vagas ${Object.keys(banco.vagas).length} | novas ${novas.length} | alertas ${alertar.length} | descrições ${Object.keys(detalhes).length}`;
   console.log(resumo); for (const [n, s] of ruins) console.log(`  falhou ${n}: ${s.erro}`);
 } finally { nav?.fechar(); await rm(trava, { force: true }); }
 process.exit(0);

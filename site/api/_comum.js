@@ -1,4 +1,5 @@
 import { get, put } from '@vercel/blob';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { generateVAPIDKeys } from 'web-push';
@@ -7,11 +8,21 @@ const derivar = promisify(scrypt);
 const DIAS = 180;
 
 export const json = (corpo, status = 200, headers = {}) => Response.json(corpo, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
-export async function ler(nome) {
+const abrir = b => JSON.parse((b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b).toString('utf8'));   // aceita os arquivos antigos, sem compactação
+async function lerComVersao(nome) {
   const r = await get(nome, { access: 'private', useCache: false });
-  return r ? JSON.parse(await new Response(r.stream).text()) : null;
+  return r ? { dado: abrir(Buffer.from(await new Response(r.stream).arrayBuffer())), etag: r.blob.etag } : null;
 }
-export const gravar = (nome, dado) => put(nome, JSON.stringify(dado), { access: 'private', allowOverwrite: true, contentType: 'application/json' });
+export const ler = async nome => (await lerComVersao(nome))?.dado ?? null;
+export const gravar = (nome, dado, opcoes = { allowOverwrite: true }) => put(nome, gzipSync(JSON.stringify(dado)), { access: 'private', contentType: 'application/gzip', ...opcoes });
+// Lê, altera e grava sem perder o que outro aparelho gravou no meio do caminho.
+export async function alterar(nome, vazio, mudar) {
+  for (let i = 0; ; i++) {
+    const v = await lerComVersao(nome), dado = v?.dado ?? structuredClone(vazio), r = await mudar(dado);
+    try { await gravar(nome, dado, v ? { ifMatch: v.etag } : { allowOverwrite: false }); return r ?? dado; }
+    catch (e) { if (i === 3) throw e; await new Promise(s => setTimeout(s, 150 * (i + 1))); }
+  }
+}
 
 const igual = (a, b) => { const x = createHash('sha256').update(String(a)).digest(), y = createHash('sha256').update(String(b)).digest(); return timingSafeEqual(x, y); };
 const hashSenha = async (senha, sal) => (await derivar(String(senha).normalize('NFKC'), Buffer.from(sal, 'hex'), 32, { N: 32768, r: 8, p: 1, maxmem: 64 << 20 })).toString('hex');
@@ -40,3 +51,9 @@ export async function sessao(req) {
 }
 export const mesmaOrigem = req => { const o = req.headers.get('origin'); return !!o && o === new URL(req.url).origin; };
 export async function corpo(req, max = 5000) { const t = await req.text(); if (t.length > max) throw new Error('grande demais'); return JSON.parse(t); }
+
+export async function pedido(req, max) {
+  if (!mesmaOrigem(req)) return { erro: json({}, 403) };
+  if (!await sessao(req)) return { erro: json({ erro: 'Entre para continuar.' }, 401) };
+  try { return { c: await corpo(req, max) }; } catch { return { erro: json({ erro: 'Pedido inválido.' }, 400) }; }
+}

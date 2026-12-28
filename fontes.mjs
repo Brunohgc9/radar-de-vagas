@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFile, rm, mkdir } from 'node:fs/promises';
 import { limpar } from './filtro.mjs';
+import { texto } from './detalhes.mjs';
 export const dorme = ms => new Promise(r => setTimeout(r, ms));
 const tmp = new URL('./tmp/', import.meta.url);
 let seq = 0;
@@ -37,7 +38,7 @@ export function criarColetor(cfg) {
     for (const u of us) {
       const h = await get(u), m = h.match(/AF_initDataCallback\(\{key: 'ds:1'.*?data:(.*?), sideChannel/s);
       if (!m) throw new Error('formato mudou: Google');
-      for (const j of JSON.parse(m[1])[0] ?? []) out.push({ id: j[0], titulo: j[1], url: `${base}/${j[0]}`, local: (j[9] ?? []).map(l => l[0]).join('; '), publicada: iso(j[12]?.[0]), descricao: limpar([j[10]?.[1], j[3]?.[1], j[4]?.[1]].join(' ')), requisitos: limpar(j[4]?.[1]).split(/Preferred qualifications/i)[0] });
+      for (const j of JSON.parse(m[1])[0] ?? []) out.push({ id: j[0], titulo: j[1], url: `${base}/${j[0]}`, local: (j[9] ?? []).map(l => l[0]).join('; '), publicada: iso(j[12]?.[0]), descricao: texto(`${j[10]?.[1] ?? ''}<h3>Responsibilities</h3>${j[3]?.[1] ?? ''}<h3>Qualifications</h3>${j[4]?.[1] ?? ''}`), requisitos: limpar(j[4]?.[1]).split(/Preferred qualifications/i)[0] });
     }
     return out; } };
 
@@ -45,22 +46,22 @@ export function criarColetor(cfg) {
     const p = 'https://www.amazon.jobs/en/search.json?result_limit=100&sort=recent';
     const us = [0, 100, 200, 300, 400].map(o => `${p}&offset=${o}&normalized_country_code%5B%5D=BRA`).concat(`${p}&offset=0&base_query=software+development+engineer+intern`);
     const out = [];
-    for (const u of us) for (const j of exige((await json(u)).jobs, 'Amazon')) out.push({ id: j.id_icims, titulo: j.title, url: 'https://www.amazon.jobs' + j.job_path, local: j.normalized_location || j.location, publicada: iso(j.posted_date), descricao: limpar([j.description, j.basic_qualifications, j.preferred_qualifications].join(' ')), requisitos: limpar(j.basic_qualifications) });
+    for (const u of us) for (const j of exige((await json(u)).jobs, 'Amazon')) out.push({ id: j.id_icims, titulo: j.title, url: 'https://www.amazon.jobs' + j.job_path, local: j.normalized_location || j.location, publicada: iso(j.posted_date), descricao: texto(`${j.description ?? ''}<h3>Basic qualifications</h3>${j.basic_qualifications ?? ''}<h3>Preferred qualifications</h3>${j.preferred_qualifications ?? ''}`), requisitos: limpar(j.basic_qualifications) });
     return out; } };
 
   F.Apple = { tipo: 'rapida', async coletar() {
     const h = await get('https://jobs.apple.com/en-us/search?location=brazil-BRAC&sort=newest');
     const m = h.match(/__staticRouterHydrationData = JSON\.parse\((".*?")\);/s);
     if (!m) throw new Error('formato mudou: Apple');
-    return exige(JSON.parse(JSON.parse(m[1])).loaderData.search.searchResults, 'Apple').map(j => ({ id: j.id, titulo: j.postingTitle, url: `https://jobs.apple.com/en-us/details/${j.id}/${j.transformedPostingTitle}`, local: j.locations.map(l => [l.name, l.countryName].filter(Boolean).join(', ')).join('; '), publicada: iso(j.postDateInGMT), descricao: limpar(j.jobSummary) })); } };
+    return exige(JSON.parse(JSON.parse(m[1])).loaderData.search.searchResults, 'Apple').map(j => ({ id: j.id, titulo: j.postingTitle, url: `https://jobs.apple.com/en-us/details/${j.id}/${j.transformedPostingTitle}`, local: j.locations.map(l => [l.name, l.countryName].filter(Boolean).join(', ')).join('; '), publicada: iso(j.postDateInGMT), descricao: texto(j.jobSummary) })); } };
 
   F.Oracle = { tipo: 'rapida', async coletar() {
     const d = await json('https://eeho.fa.us2.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.secondaryLocations&finder=findReqs;siteNumber=CX_45001,limit=100,location=Brazil,sortBy=POSTING_DATES_DESC');
-    return exige(d.items?.[0]?.requisitionList, 'Oracle').map(j => ({ id: j.Id, titulo: j.Title, url: `https://careers.oracle.com/jobs/#en/sites/jobsearch/job/${j.Id}`, local: j.PrimaryLocation, publicada: iso(j.PostedDate), descricao: limpar(j.ShortDescriptionStr) })); } };
+    return exige(d.items?.[0]?.requisitionList, 'Oracle').map(j => ({ id: j.Id, titulo: j.Title, url: `https://careers.oracle.com/jobs/#en/sites/jobsearch/job/${j.Id}`, local: j.PrimaryLocation, publicada: iso(j.PostedDate), descricao: texto(j.ShortDescriptionStr) })); } };
 
   F.Netflix = { tipo: 'eightfold', async coletar() {
     const d = await json('https://explore.jobs.netflix.net/api/apply/v2/jobs?domain=netflix.com&location=Brazil&start=0&num=10');
-    return exige(d.positions, 'Netflix').map(j => ({ id: j.id, titulo: j.name, url: `https://explore.jobs.netflix.net/careers/job/${j.id}`, local: (j.locations ?? [j.location]).join('; '), publicada: iso(j.t_create), descricao: limpar(j.job_description) })); } };
+    return exige(d.positions, 'Netflix').map(j => ({ id: j.id, titulo: j.name, url: `https://explore.jobs.netflix.net/careers/job/${j.id}`, local: (j.locations ?? [j.location]).join('; '), publicada: iso(j.t_create), descricao: texto(j.job_description) })); } };
 
   for (const e of cfg.eightfold) F[e.nome] = { tipo: 'eightfold', rodizio: e.rodizio ? e.buscas.length * e.paginas : 0, async coletar(_nav, giro = 0) {
       const out = [];
@@ -76,21 +77,21 @@ export function criarColetor(cfg) {
         if (ps.length < 10) fim.add(q);
       }
       return out; },
-    async detalhar(v) { await dorme(3500); const d = JSON.parse(await get(`https://${e.host}/api/pcsx/position_details?position_id=${v.id}&domain=${e.dominio}&hl=en`)); return limpar(d.data?.jobDescription); } };
+    async detalhar(v) { await dorme(3500); const d = JSON.parse(await get(`https://${e.host}/api/pcsx/position_details?position_id=${v.id}&domain=${e.dominio}&hl=en`)); return texto(d.data?.jobDescription); } };
 
   for (const s of cfg.greenhouse) F[nomeBonito(s)] = { tipo: 'rapida',
     async coletar() { return exige((await json(`https://boards-api.greenhouse.io/v1/boards/${s}/jobs`)).jobs, s).map(j => ({ id: j.id, titulo: j.title, url: j.absolute_url.replace(/^http:/, 'https:'), local: j.location?.name ?? '', publicada: iso(j.first_published ?? j.updated_at) })); },
-    async detalhar(v) { return limpar(limpar((await json(`https://boards-api.greenhouse.io/v1/boards/${s}/jobs/${v.id}`)).content)); } };
+    async detalhar(v) { return texto((await json(`https://boards-api.greenhouse.io/v1/boards/${s}/jobs/${v.id}`)).content); } };
 
   for (const s of cfg.ashby) F[nomeBonito(s)] = { tipo: 'rapida', async coletar() {
-    return exige((await json(`https://api.ashbyhq.com/posting-api/job-board/${s}`)).jobs, s).filter(j => j.isListed !== false).map(j => ({ id: j.id, titulo: j.title + (j.employmentType === 'Intern' && !/intern/i.test(j.title) ? ' (Intern)' : ''), url: j.jobUrl, local: [j.location, ...(j.secondaryLocations ?? []).map(l => l.location)].join('; '), publicada: iso(j.publishedAt), descricao: limpar(j.descriptionPlain ?? j.descriptionHtml) })); } };
+    return exige((await json(`https://api.ashbyhq.com/posting-api/job-board/${s}`)).jobs, s).filter(j => j.isListed !== false).map(j => ({ id: j.id, titulo: j.title + (j.employmentType === 'Intern' && !/intern/i.test(j.title) ? ' (Intern)' : ''), url: j.jobUrl, local: [j.location, ...(j.secondaryLocations ?? []).map(l => l.location)].join('; '), publicada: iso(j.publishedAt), descricao: texto(j.descriptionHtml ?? j.descriptionPlain) })); } };
 
   for (const s of cfg.lever) F[nomeBonito(s)] = { tipo: 'rapida', async coletar() {
-    return exige(await json(`https://api.lever.co/v0/postings/${s}?mode=json`), s).map(j => ({ id: j.id, titulo: j.text, url: j.hostedUrl, local: [...new Set([j.categories?.location, ...(j.categories?.allLocations ?? []), j.country])].filter(Boolean).join('; '), publicada: iso(j.createdAt), descricao: limpar([j.descriptionPlain, ...(j.lists ?? []).map(l => l.text + ' ' + l.content)].join(' ')) })); } };
+    return exige(await json(`https://api.lever.co/v0/postings/${s}?mode=json`), s).map(j => ({ id: j.id, titulo: j.text, url: j.hostedUrl, local: [...new Set([j.categories?.location, ...(j.categories?.allLocations ?? []), j.country])].filter(Boolean).join('; '), publicada: iso(j.createdAt), descricao: texto([j.description ?? j.descriptionPlain, ...(j.lists ?? []).map(l => `<h3>${l.text}</h3>${l.content}`), j.additional ?? ''].join('<br>')) })); } };
 
   for (const s of cfg.smartrecruiters) F[s] = { tipo: 'rapida',
     async coletar() { return exige((await json(`https://api.smartrecruiters.com/v1/companies/${s}/postings?limit=100`)).content, s).map(j => ({ id: j.id, titulo: j.name, url: `https://jobs.smartrecruiters.com/${s}/${j.id}`, local: [j.location?.city, j.location?.country?.toUpperCase()].filter(Boolean).join(', '), publicada: iso(j.releasedDate) })); },
-    async detalhar(v) { const d = await json(`https://api.smartrecruiters.com/v1/companies/${s}/postings/${v.id}`); return limpar(Object.values(d.jobAd?.sections ?? {}).map(x => x?.text ?? '').join(' ')); } };
+    async detalhar(v) { const d = await json(`https://api.smartrecruiters.com/v1/companies/${s}/postings/${v.id}`); return texto(Object.values(d.jobAd?.sections ?? {}).map(x => `<h3>${x?.title ?? ''}</h3>${x?.text ?? ''}`).join('')); } };
 
   for (const w of cfg.workday) {
     const [t, h, s] = w.split(' '), b = `https://${t}.${h}.myworkdayjobs.com`;
@@ -108,7 +109,7 @@ export function criarColetor(cfg) {
         }
       });
       return [...out.values()]; },
-      async detalhar(v) { return limpar((await json(`${b}/wday/cxs/${t}/${s}${v.caminho}`)).jobPostingInfo?.jobDescription); } };
+      async detalhar(v) { return texto((await json(`${b}/wday/cxs/${t}/${s}${v.caminho}`)).jobPostingInfo?.jobDescription); } };
   }
   return F;
 }
