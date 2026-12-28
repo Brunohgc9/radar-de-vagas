@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 9
     env:
-      SITE: https://radar-de-vagas-SITE.vercel.app
+      SITE: https://radar-de-vagas-chi.vercel.app
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
