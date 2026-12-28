@@ -66,7 +66,16 @@ function desenharEmpresas(vagas) {
   const s = [...emp]; $('emp-limpar').disabled = !s.length;
   $('emp-titulo').textContent = !s.length ? 'Todas as empresas' : s.length <= 3 ? 'Empresas: ' + s.join(', ') : `Empresas: ${s.slice(0, 2).join(', ')} e mais ${s.length - 2}`;
 }
-function salvarEmpresas() { limite = 60; try { localStorage.empresas = JSON.stringify([...emp]); } catch {} desenhar(); }
+let espera;
+function salvarEmpresas() { limite = 60; try { localStorage.empresas = JSON.stringify([...emp]); } catch {} desenhar(); textoAvisos(); clearTimeout(espera); espera = setTimeout(sincronizarAvisos, 1500); }
+// Os avisos deste aparelho seguem as empresas marcadas.
+const chaveEmp = () => JSON.stringify([...emp].sort());
+async function enviarAparelho(s) { const k = chaveEmp(); await api('aparelho', 'POST', { ...s.toJSON(), empresas: [...emp] }); try { localStorage.avisosDe = k; } catch {} }
+async function sincronizarAvisos() {
+  const s = await inscricao(); if (!s || localStorage.avisosDe === chaveEmp()) return textoAvisos();
+  try { await enviarAparelho(s); textoAvisos(); } catch { $('emp-avisos').textContent = 'Não deu para atualizar os avisos. Vou tentar de novo quando você reabrir o app.'; }
+}
+async function textoAvisos() { $('emp-avisos').textContent = !await inscricao() ? '' : emp.size ? 'Os avisos deste aparelho seguem só as empresas marcadas.' : 'Sem empresa marcada, os avisos chegam de todas.'; }
 $('emp-limpar').onclick = () => { emp.clear(); salvarEmpresas(); };
 $('emp-q').addEventListener('input', () => { if (D) desenhar(); });
 async function carregar() {
@@ -74,7 +83,7 @@ async function carregar() {
   mostrar('painel'); desenhar();
   $('manuais').replaceChildren('Sem coleta automática, confira direto: ', ...Object.entries(D.manuais).flatMap(([n, u], i) => [i ? ', ' : '', link(n, u)]));
   $('fontes').replaceChildren(...Object.entries(D.fontes).map(([n, s]) => el('div', s.erro ? 'alerta' : '', `${n}: ${s.erro ? 'falhou na última busca' : s.total + ' vagas lidas'}`)));
-  await situacao();
+  await situacao(); await sincronizarAvisos();
 }
 for (const i of ['q', 'reg', 'niv', 'est']) $(i).addEventListener('input', () => { limite = 60; if (D) desenhar(); });
 $('mais').onclick = () => { limite += 60; desenhar(); };
@@ -104,7 +113,7 @@ $('aviso-acao').onclick = async () => {
     if (await Notification.requestPermission() !== 'granted') return await situacao();
     const reg = await registro; if (!reg) throw 0;
     const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(D.chavePush) });
-    try { await api('aparelho', 'POST', s.toJSON()); } catch (e) { await s.unsubscribe(); throw e; }
+    try { await enviarAparelho(s); } catch (e) { await s.unsubscribe(); throw e; }
     await api('aparelho', 'POST', { teste: true }); await situacao();
   } catch { await situacao('Não deu para ativar agora. Tente de novo.'); } finally { b.disabled = false; }
 };

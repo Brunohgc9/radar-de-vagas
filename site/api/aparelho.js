@@ -9,8 +9,9 @@ export async function POST(req) {
   const { erro, c } = await abrir(req); if (erro) return erro;
   if (c?.teste) return json(await avisar([{ titulo: 'Radar de vagas', texto: 'As notificações estão funcionando.', url: '/' }]));
   if (!endpointOk(c?.endpoint) || typeof c?.keys?.p256dh !== 'string' || typeof c?.keys?.auth !== 'string') return json({ erro: 'Aparelho inválido.' }, 400);
+  const empresas = Array.isArray(c.empresas) ? c.empresas.filter(x => typeof x === 'string' && x.length <= 60).slice(0, 200) : [];
   const lista = (await ler('inscricoes.json') ?? []).filter(s => s.endpoint !== c.endpoint);
-  lista.push({ endpoint: c.endpoint, keys: { p256dh: c.keys.p256dh, auth: c.keys.auth } });
+  lista.push({ endpoint: c.endpoint, keys: { p256dh: c.keys.p256dh, auth: c.keys.auth }, empresas });
   await gravar('inscricoes.json', lista.slice(-10));
   return json({ ok: true });
 }

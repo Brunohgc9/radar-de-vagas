@@ -18,6 +18,5 @@ export async function PUT(req) {
   const { banco, alertas } = await req.json();
   if (!banco?.vagas || !Array.isArray(alertas)) return json({ erro: 'formato' }, 400);
   await gravar('vagas.json', banco);
-  const itens = alertas.length > 4 ? [...alertas.slice(0, 3), { titulo: `Mais ${alertas.length - 3} vagas novas`, texto: 'Abra o radar para ver todas.', url: '/' }] : alertas;
-  return json(await avisar(itens));
+  return json(await avisar(alertas));
 }

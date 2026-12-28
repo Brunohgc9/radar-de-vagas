@@ -59,7 +59,7 @@ try {
   Object.assign(banco, { geradoEm: agora, manuais: cfg.manuais });
   await gravar('./dados/vagas.json', JSON.stringify(banco));
   const alertar = novas.filter(v => v.regiao !== 'exterior').sort((a, b) => new Date(b.publicada ?? agora) - new Date(a.publicada ?? agora));
-  await gravar('./alertas.json', JSON.stringify(alertar.map(v => ({ titulo: v.titulo, texto: `${v.empresa} · ${v.nivel} · ${v.local}`.slice(0, 140), url: v.url }))));
+  await gravar('./alertas.json', JSON.stringify(alertar.map(v => ({ empresa: v.empresa, titulo: v.titulo, texto: `${v.empresa} · ${v.nivel} · ${v.local}`.slice(0, 140), url: v.url }))));
   const ruins = Object.entries(banco.fontes).filter(([, s]) => s.erro);
   const resumo = `${agora} | ${((Date.now() - t0) / 1000).toFixed(0)}s | fontes ok ${Object.keys(banco.fontes).length - ruins.length}/${Object.keys(banco.fontes).length} | vagas ${Object.keys(banco.vagas).length} | novas ${novas.length} | alertas ${alertar.length}`;
   console.log(resumo); for (const [n, s] of ruins) console.log(`  falhou ${n}: ${s.erro}`);
