@@ -13,5 +13,9 @@ button{cursor:pointer}button:disabled{opacity:.6}.principal{background:var(--v);
 ul{list-style:none;padding:0;margin:0;border:1px solid var(--l);border-radius:8px;background:var(--c)}
 li{display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px}li+li{border-top:1px solid var(--l)}
 a{color:inherit;font-weight:600;overflow-wrap:anywhere}.meta{color:var(--m);font-size:14.5px}.nova{color:var(--v);font-weight:600}.alerta{color:var(--a);font-size:14.5px}
-.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:start}.aviso-caixa .acoes{margin-top:10px}#mais{width:100%;margin-top:12px}details{margin-top:24px;color:var(--m)}summary{padding:8px 0;cursor:pointer}details a{font-weight:400}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:start}.aviso-caixa .acoes{margin-top:10px}#mais{width:100%;margin-top:12px}.rodape{margin-top:24px;color:var(--m)}summary{padding:8px 0;cursor:pointer}.rodape a{font-weight:400}
+.empresas{background:var(--c);border:1px solid var(--l);border-radius:8px;padding:2px 12px;margin:-10px 0 18px}
+.emp-topo{display:flex;gap:8px;margin:6px 0 10px}.emp-topo input{flex:1;min-width:0}
+#emp-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 12px;max-height:300px;overflow:auto;margin-bottom:10px}
+#emp-lista label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}#emp-lista input{min-height:0;width:20px;height:20px;margin:0;flex:none;accent-color:var(--v)}#emp-lista span{color:var(--m);font-size:14.5px}
 @media(max-width:680px){.filtros{grid-template-columns:1fr 1fr}.filtros input,#est{grid-column:1/-1}li{grid-template-columns:1fr}}

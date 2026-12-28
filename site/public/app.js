@@ -10,6 +10,7 @@ const api = async (rota, metodo = 'GET', dado) => {
 };
 let D = null, limite = 60, primeiro = false, convite = null, E = {};
 try { E = JSON.parse(localStorage.radar || '{}'); } catch {}
+let emp = new Set(); try { emp = new Set(JSON.parse(localStorage.empresas || '[]')); } catch {}
 const mostrar = q => { $('entrada').hidden = q !== 'entrada'; $('painel').hidden = q !== 'painel'; };
 
 $('trocar').onclick = () => {
@@ -30,7 +31,9 @@ const quando = v => new Date(v.publicada || v.vistaEm);
 function marcar(k, s) { if (s) E[k] = s; else delete E[k]; try { localStorage.radar = JSON.stringify(E); } catch {} desenhar(); }
 function desenhar() {
   const q = $('q').value.toLowerCase(), r = $('reg').value, n = $('niv').value, s = $('est').value;
-  const L = D.vagas.filter(v => (E[v.chave] || '') === s && (!r || (r === 'br' ? v.regiao !== 'exterior' : v.regiao === r)) && (!n || (n === 'fde' ? v.fde : v.nivel === n)) && (!q || (v.titulo + ' ' + v.empresa).toLowerCase().includes(q))).sort((a, b) => quando(b) - quando(a));
+  const semEmpresa = D.vagas.filter(v => (E[v.chave] || '') === s && (!r || (r === 'br' ? v.regiao !== 'exterior' : v.regiao === r)) && (!n || (n === 'fde' ? v.fde : v.nivel === n)) && (!q || (v.titulo + ' ' + v.empresa).toLowerCase().includes(q)));
+  desenharEmpresas(semEmpresa);
+  const L = semEmpresa.filter(v => !emp.size || emp.has(v.empresa)).sort((a, b) => quando(b) - quando(a));
   $('lista').replaceChildren(...L.slice(0, limite).map(v => {
     const li = el('li'), c = el('div'), m = el('div', 'meta');
     if (!v.base && Date.now() - new Date(v.vistaEm) < 864e5) m.append(el('span', 'nova', 'Nova '));
@@ -45,6 +48,27 @@ function desenhar() {
   $('mais').hidden = L.length <= limite;
   $('resumo').textContent = `${L.length} vagas nesta visão. ${D.geradoEm ? 'Lista atualizada ' + idade(D.geradoEm) + '.' : ''}`;
 }
+// Várias empresas ao mesmo tempo; a escolha fica salva neste aparelho. O número respeita os outros filtros.
+let caixas = new Map();
+function desenharEmpresas(vagas) {
+  const n = {}; for (const v of vagas) n[v.empresa] = (n[v.empresa] || 0) + 1;
+  const nomes = [...new Set([...Object.keys(D.fontes), ...D.vagas.map(v => v.empresa), ...emp])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  if (nomes.length !== caixas.size || nomes.some(x => !caixas.has(x))) {
+    caixas = new Map(nomes.map(x => {
+      const l = el('label'), c = el('input'), q = el('span'); c.type = 'checkbox';
+      c.onchange = () => { c.checked ? emp.add(x) : emp.delete(x); salvarEmpresas(); };
+      l.append(c, x + ' ', q); return [x, { l, c, q }];
+    }));
+    $('emp-lista').replaceChildren(...[...caixas.values()].map(x => x.l));
+  }
+  const q = $('emp-q').value.trim().toLowerCase();
+  for (const [x, k] of caixas) { k.c.checked = emp.has(x); k.q.textContent = n[x] || 0; k.l.hidden = !x.toLowerCase().includes(q); }
+  const s = [...emp]; $('emp-limpar').disabled = !s.length;
+  $('emp-titulo').textContent = !s.length ? 'Todas as empresas' : s.length <= 3 ? 'Empresas: ' + s.join(', ') : `Empresas: ${s.slice(0, 2).join(', ')} e mais ${s.length - 2}`;
+}
+function salvarEmpresas() { limite = 60; try { localStorage.empresas = JSON.stringify([...emp]); } catch {} desenhar(); }
+$('emp-limpar').onclick = () => { emp.clear(); salvarEmpresas(); };
+$('emp-q').addEventListener('input', () => { if (D) desenhar(); });
 async function carregar() {
   try { D = await api('vagas'); } catch (x) { if (!D && $('entrada').hidden) { mostrar('painel'); $('resumo').textContent = x.message; } return; }
   mostrar('painel'); desenhar();
