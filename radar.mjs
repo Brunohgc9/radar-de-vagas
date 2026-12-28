@@ -57,9 +57,9 @@ try {
   await Promise.all([
     fila(tipo('rapida'), 8),
     fila(tipo('eightfold'), 1, 3500),   // esse servidor limita chamadas em paralelo
-    (async () => { const w = tipo('workday'); if (!w.length) return; try { nav = await abrirNavegador(cfg); } catch (e) { for (const n of w) (banco.fontes[n] ??= {}).erro = String(e.message); return; } // O Workday limita consultas: começa por quem está há mais tempo sem leitura e para depois de 3 recusas.
-      const idade = n => new Date(banco.fontes[n]?.ultimoOk ?? 0).getTime(); let recusas = 0;
-      const q = w.sort((a, b) => idade(a) - idade(b)).slice(0, 20);
+    (async () => { const w = tipo('workday'); if (!w.length) return; try { nav = await abrirNavegador(cfg); } catch (e) { for (const n of w) (banco.fontes[n] ??= {}).erro = String(e.message); return; }
+      // O Workday limita consultas: cada rodada começa 10 empresas adiante da anterior e para depois de 3 recusas.
+      const ini = Math.floor(Date.now() / 6e5) * 10 % w.length, q = [...w.slice(ini), ...w.slice(0, ini)].slice(0, 20); let recusas = 0;
       await Promise.all(Array.from({ length: 3 }, async () => { for (let n; recusas < 3 && (n = q.shift());) { await rodar(n); if (/429/.test(banco.fontes[n].erro)) recusas++; } }));
     })()
   ]);
