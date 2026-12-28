@@ -57,7 +57,7 @@ try {
   await Promise.all([
     fila(tipo('rapida'), 8),
     fila(tipo('eightfold'), 1, 3500),   // esse servidor limita chamadas em paralelo
-    (async () => { const w = tipo('workday'); if (!w.length) return; try { nav = await abrirNavegador(cfg); } catch (e) { for (const n of w) (banco.fontes[n] ??= {}).erro = String(e.message); return; } await fila(w, 4); })()
+    (async () => { const w = tipo('workday'); if (!w.length) return; try { nav = await abrirNavegador(cfg); } catch (e) { for (const n of w) (banco.fontes[n] ??= {}).erro = String(e.message); return; } const vez = Math.floor(Date.now() / 6e5) % 2; await fila(w.filter(n => filtro || !F[n].alternado || F[n].alternado % 2 === vez), 4); })()   // as alternadas entram a cada duas rodadas, para o Workday não bloquear
   ]);
 
   for (const [k, d] of Object.entries(banco.ignoradas)) if (Date.now() - new Date(d) > 7 * 864e5) delete banco.ignoradas[k];

@@ -5,7 +5,7 @@ const entidades = s => s.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (t, e) => {
   return ENT[e.toLowerCase()] ?? t;
 });
 export function texto(html) {
-  let s = entidades(entidades(String(html ?? '')));
+  let s = entidades(entidades(String(html ?? '').replace(/<!--.*?-->/gs, '')));
   s = s.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<li[^>]*>/gi, '\n• ').replace(/<br\s*\/?>|<\/?(p|div|ul|ol|h[1-6]|section|tr|table)[^>]*>/gi, '\n').replace(/<\/?[a-z][^>]*>/gi, ' ');
   s = entidades(s).replace(/[ \t\u00a0\u200b]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n[-*·●▪–] ?(?=\S)/g, '\n• ').replace(/•\s*\n+/g, '• ').replace(/\n(•)/g, '\n$1').replace(/\n{3,}/g, '\n\n').trim();
   return s.length > 9000 ? s.slice(0, 9000).replace(/\s\S*$/, '') + '…' : s;

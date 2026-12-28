@@ -28,7 +28,7 @@ export function criarColetor(cfg) {
   const iso = d => { const x = new Date(typeof d === 'number' && d < 1e12 ? d * 1000 : d); return isNaN(x) || !d ? null : x.toISOString(); };
   const exige = (x, nome) => { if (!Array.isArray(x)) throw new Error('formato mudou: ' + nome); return x; };
   const F = {};   // nome -> {tipo, coletar(), detalhar?(v)}
-  const nomeBonito = s => ({ hubspotjobs: 'HubSpot', doordashusa: 'DoorDash', grafanalabs: 'Grafana Labs', scaleai: 'Scale AI', purestorage: 'Pure Storage', openai: 'OpenAI', gitlab: 'GitLab', mongodb: 'MongoDB', spacex: 'SpaceX', c6bank: 'C6 Bank', quintoandar: 'QuintoAndar', ciandt: 'CI&T', rockstargames: 'Rockstar Games', riotgames: 'Riot Games', newrelic: 'New Relic', wildlifestudios: 'Wildlife Studios', sumologic: 'Sumo Logic', vtex: 'VTEX', ebanx: 'EBANX', gympass: 'Wellhub', elevenlabs: 'ElevenLabs', langchain: 'LangChain', posthog: 'PostHog', paypal: 'PayPal', redhat: 'Red Hat', hp: 'HP', hpe: 'HPE' }[s] ?? s[0].toUpperCase() + s.slice(1));
+  const nomeBonito = s => ({ hubspotjobs: 'HubSpot', doordashusa: 'DoorDash', grafanalabs: 'Grafana Labs', scaleai: 'Scale AI', purestorage: 'Pure Storage', openai: 'OpenAI', gitlab: 'GitLab', mongodb: 'MongoDB', spacex: 'SpaceX', c6bank: 'C6 Bank', quintoandar: 'QuintoAndar', ciandt: 'CI&T', rockstargames: 'Rockstar Games', riotgames: 'Riot Games', newrelic: 'New Relic', wildlifestudios: 'Wildlife Studios', sumologic: 'Sumo Logic', vtex: 'VTEX', ebanx: 'EBANX', gympass: 'Wellhub', elevenlabs: 'ElevenLabs', langchain: 'LangChain', posthog: 'PostHog', paypal: 'PayPal', redhat: 'Red Hat', hp: 'HP', hpe: 'HPE', epicgames: 'Epic Games', zoominfo: 'ZoomInfo', n26: 'N26', ifoodcarreiras: 'iFood', pagerduty: 'PagerDuty', launchdarkly: 'LaunchDarkly', sentinellabs: 'SentinelOne', sofi: 'SoFi', togetherai: 'Together AI', tripadvisor: 'Tripadvisor', wizinc: 'Wiz', andurilindustries: 'Anduril', coreweave: 'CoreWeave', cockroachlabs: 'Cockroach Labs', '1password': '1Password', clickhouse: 'ClickHouse', snapchat: 'Snap', capitalone: 'Capital One', warnerbros: 'Warner Bros. Discovery', thomsonreuters: 'Thomson Reuters', motorolasolutions: 'Motorola Solutions', ffive: 'F5', crowdstrike: 'CrowdStrike', blackrock: 'BlackRock', Ubisoft2: 'Ubisoft', grab: 'Grab' }[s] ?? s[0].toUpperCase() + s.slice(1));
 
   F.Google = { tipo: 'rapida', async coletar() {
     const base = 'https://www.google.com/about/careers/applications/jobs/results';
@@ -58,6 +58,26 @@ export function criarColetor(cfg) {
   F.Oracle = { tipo: 'rapida', async coletar() {
     const d = await json('https://eeho.fa.us2.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.secondaryLocations&finder=findReqs;siteNumber=CX_45001,limit=100,location=Brazil,sortBy=POSTING_DATES_DESC');
     return exige(d.items?.[0]?.requisitionList, 'Oracle').map(j => ({ id: j.Id, titulo: j.Title, url: `https://careers.oracle.com/jobs/#en/sites/jobsearch/job/${j.Id}`, local: j.PrimaryLocation, publicada: iso(j.PostedDate), descricao: texto(j.ShortDescriptionStr) })); } };
+
+  F.Atlassian = { tipo: 'rapida', async coletar() {
+    const h = await get('https://www.atlassian.com/company/careers/all-jobs'), out = [];
+    for (const tr of h.split('<tr').slice(1)) {
+      const m = tr.match(/href="\/company\/careers\/details\/(\d+)"[^>]*>(.*?)<\/a>(.*?)<\/tr>/s);
+      if (m) out.push({ id: m[1], titulo: limpar(m[2]), url: `https://www.atlassian.com/company/careers/details/${m[1]}`, local: limpar(m[3]).replace(/^Remote or Remote$/, 'Remoto, país não informado') });
+    }
+    if (!out.length) throw new Error('formato mudou: Atlassian');
+    return out; },
+    async detalhar(v) { return texto((await get(v.url)).match(/<main.*?<\/main>/s)?.[0]); } };
+
+  F.Shopify = { tipo: 'rapida', async coletar() {
+    const h = await get('https://www.shopify.com/careers/disciplines/engineering-data'), out = [];
+    for (const m of h.matchAll(/href="(\/careers\/[a-z0-9-]+_([a-f0-9-]{36}))"(.*?)-title"[^>]*>(.*?)<\/h3>.*?-location"[^>]*>(.*?)<\/p>/gs)) out.push({ id: m[2], titulo: limpar(m[4]), url: 'https://www.shopify.com' + m[1], local: limpar(m[5]) });
+    if (!out.length) throw new Error('formato mudou: Shopify');
+    return out; },
+    async detalhar(v) { return texto((await get(v.url)).match(/<main.*?<\/main>/s)?.[0]); } };
+
+  F.Spotify = { tipo: 'rapida', async coletar() {
+    return exige((await json('https://api.lifeatspotify.com/wp-json/animal/v1/job/search')).result, 'Spotify').map(j => ({ id: j.id, titulo: j.text, url: `https://www.lifeatspotify.com/jobs/${j.id}`, local: (j.locations ?? []).map(l => l.location).join('; ') })); } };
 
   F.Netflix = { tipo: 'eightfold', async coletar() {
     const d = await json('https://explore.jobs.netflix.net/api/apply/v2/jobs?domain=netflix.com&location=Brazil&start=0&num=10');
@@ -89,13 +109,14 @@ export function criarColetor(cfg) {
   for (const s of cfg.lever) F[nomeBonito(s)] = { tipo: 'rapida', async coletar() {
     return exige(await json(`https://api.lever.co/v0/postings/${s}?mode=json`), s).map(j => ({ id: j.id, titulo: j.text, url: j.hostedUrl, local: [...new Set([j.categories?.location, ...(j.categories?.allLocations ?? []), j.country])].filter(Boolean).join('; '), publicada: iso(j.createdAt), descricao: texto([j.description ?? j.descriptionPlain, ...(j.lists ?? []).map(l => `<h3>${l.text}</h3>${l.content}`), j.additional ?? ''].join('<br>')) })); } };
 
-  for (const s of cfg.smartrecruiters) F[s] = { tipo: 'rapida',
-    async coletar() { return exige((await json(`https://api.smartrecruiters.com/v1/companies/${s}/postings?limit=100`)).content, s).map(j => ({ id: j.id, titulo: j.name, url: `https://jobs.smartrecruiters.com/${s}/${j.id}`, local: [j.location?.city, j.location?.country?.toUpperCase()].filter(Boolean).join(', '), publicada: iso(j.releasedDate) })); },
+  for (const s of cfg.smartrecruiters) F[nomeBonito(s)] = { tipo: 'rapida',
+    async coletar() { const todas = []; for (const x of ['', '&country=br']) todas.push(...exige((await json(`https://api.smartrecruiters.com/v1/companies/${s}/postings?limit=100${x}`)).content, s));
+      return todas.map(j => ({ id: j.id, titulo: j.name, url: `https://jobs.smartrecruiters.com/${s}/${j.id}`, local: [j.location?.city, j.location?.country?.toUpperCase()].filter(Boolean).join(', '), publicada: iso(j.releasedDate) })); },
     async detalhar(v) { const d = await json(`https://api.smartrecruiters.com/v1/companies/${s}/postings/${v.id}`); return texto(Object.values(d.jobAd?.sections ?? {}).map(x => `<h3>${x?.title ?? ''}</h3>${x?.text ?? ''}`).join('')); } };
 
-  for (const w of cfg.workday) {
+  for (const w of [...cfg.workday, ...(cfg.workdayAlternado ?? [])]) {
     const [t, h, s] = w.split(' '), b = `https://${t}.${h}.myworkdayjobs.com`;
-    F[nomeBonito(t)] = { tipo: 'workday', async coletar(nav) {
+    F[nomeBonito(t)] = { tipo: 'workday', alternado: (cfg.workdayAlternado ?? []).indexOf(w) + 1, async coletar(nav) {
       const out = new Map(); let total = 0;
       await nav.comPagina(`${b}/${s}`, async js => {
         for (const q of ['Brazil', 'Brazil software', 'Brazil intern']) {
