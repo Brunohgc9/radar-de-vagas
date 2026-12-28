@@ -202,17 +202,7 @@
     "mastercard wd1 CorporateCareers",
     "paypal wd1 jobs",
     "redhat wd5 jobs",
-    "autodesk wd1 Ext"
-  ],
-  "manuais": {
-    "Meta": "https://www.metacareers.com/jobsearch?offices[0]=Sao%20Paulo%2C%20Brazil",
-    "Uber": "https://www.uber.com/br/en/careers/list/?location=BRA-Sao%20Paulo",
-    "IBM": "https://www.ibm.com/careers/search?field_keyword_05[0]=Brazil",
-    "TikTok": "https://lifeattiktok.com/search?keyword=brazil",
-    "Dell": "https://jobs.dell.com/en/search-jobs/Brazil",
-    "Revolut": "https://www.revolut.com/careers/"
-  },
-  "workdayAlternado": [
+    "autodesk wd1 Ext",
     "snapchat wd1 snap",
     "broadcom wd1 External_Career",
     "equinix wd1 External",
@@ -231,5 +221,13 @@
     "citi wd5 2",
     "genesys wd1 Genesys",
     "kyndryl wd5 KyndrylProfessionalCareers"
-  ]
+  ],
+  "manuais": {
+    "Meta": "https://www.metacareers.com/jobsearch?offices[0]=Sao%20Paulo%2C%20Brazil",
+    "Uber": "https://www.uber.com/br/en/careers/list/?location=BRA-Sao%20Paulo",
+    "IBM": "https://www.ibm.com/careers/search?field_keyword_05[0]=Brazil",
+    "TikTok": "https://lifeattiktok.com/search?keyword=brazil",
+    "Dell": "https://jobs.dell.com/en/search-jobs/Brazil",
+    "Revolut": "https://www.revolut.com/careers/"
+  }
 }

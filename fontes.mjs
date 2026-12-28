@@ -114,9 +114,9 @@ export function criarColetor(cfg) {
       return todas.map(j => ({ id: j.id, titulo: j.name, url: `https://jobs.smartrecruiters.com/${s}/${j.id}`, local: [j.location?.city, j.location?.country?.toUpperCase()].filter(Boolean).join(', '), publicada: iso(j.releasedDate) })); },
     async detalhar(v) { const d = await json(`https://api.smartrecruiters.com/v1/companies/${s}/postings/${v.id}`); return texto(Object.values(d.jobAd?.sections ?? {}).map(x => `<h3>${x?.title ?? ''}</h3>${x?.text ?? ''}`).join('')); } };
 
-  for (const w of [...cfg.workday, ...(cfg.workdayAlternado ?? [])]) {
+  for (const w of cfg.workday) {
     const [t, h, s] = w.split(' '), b = `https://${t}.${h}.myworkdayjobs.com`;
-    F[nomeBonito(t)] = { tipo: 'workday', alternado: (cfg.workdayAlternado ?? []).indexOf(w) + 1, async coletar(nav) {
+    F[nomeBonito(t)] = { tipo: 'workday', async coletar(nav) {
       const out = new Map(); let total = 0;
       await nav.comPagina(`${b}/${s}`, async js => {
         for (const q of ['Brazil', 'Brazil software', 'Brazil intern']) {
