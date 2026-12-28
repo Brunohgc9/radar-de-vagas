@@ -1,7 +1,7 @@
 name: Buscar vagas
 on:
   schedule:
-    - cron: '3-59/10 * * * *'
+    - cron: '6,16,26,36,46,56 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
