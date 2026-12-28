@@ -1,0 +1,150 @@
+{
+  "obscura": "obscura",
+  "maxAlertasPorRodada": 5,
+  "greenhouse": [
+    "stripe",
+    "databricks",
+    "cloudflare",
+    "anthropic",
+    "datadog",
+    "mongodb",
+    "gitlab",
+    "airbnb",
+    "figma",
+    "scaleai",
+    "spacex",
+    "roblox",
+    "pinterest",
+    "reddit",
+    "dropbox",
+    "twilio",
+    "elastic",
+    "coinbase",
+    "brex",
+    "okta",
+    "canonical",
+    "wildlifestudios",
+    "vtex",
+    "lyft",
+    "instacart",
+    "discord",
+    "robinhood",
+    "waymo",
+    "purestorage",
+    "samsara",
+    "verkada",
+    "affirm",
+    "asana",
+    "duolingo",
+    "hubspotjobs",
+    "c6bank",
+    "quintoandar",
+    "gympass",
+    "inter",
+    "ebanx",
+    "rockstargames",
+    "zscaler",
+    "block",
+    "sumologic",
+    "riotgames",
+    "rubrik",
+    "toast",
+    "chainguard",
+    "newrelic",
+    "grafanalabs",
+    "doordashusa"
+  ],
+  "ashby": [
+    "nubank",
+    "openai",
+    "ramp",
+    "notion",
+    "cohere",
+    "perplexity",
+    "elevenlabs",
+    "supabase",
+    "linear",
+    "sierra",
+    "decagon",
+    "langchain",
+    "harvey",
+    "replit",
+    "snowflake",
+    "cognition",
+    "zapier",
+    "modal",
+    "lovable",
+    "plaid",
+    "posthog",
+    "n8n"
+  ],
+  "lever": [
+    "palantir",
+    "ciandt",
+    "neon"
+  ],
+  "smartrecruiters": [
+    "ServiceNow",
+    "Canva"
+  ],
+  "eightfold": [
+    {
+      "nome": "Microsoft",
+      "host": "apply.careers.microsoft.com",
+      "dominio": "microsoft.com",
+      "buscas": [
+        "software engineer",
+        "intern"
+      ],
+      "paginas": 1,
+      "rodizio": true
+    },
+    {
+      "nome": "Mercado Livre",
+      "host": "mercadolibre.eightfold.ai",
+      "dominio": "mercadolibre.com",
+      "buscas": [
+        "software"
+      ],
+      "paginas": 2
+    },
+    {
+      "nome": "NVIDIA",
+      "host": "jobs.nvidia.com",
+      "dominio": "nvidia.com",
+      "buscas": [
+        ""
+      ],
+      "paginas": 1
+    },
+    {
+      "nome": "Qualcomm",
+      "host": "careers.qualcomm.com",
+      "dominio": "qualcomm.com",
+      "buscas": [
+        ""
+      ],
+      "paginas": 1
+    }
+  ],
+  "workday": [
+    "salesforce wd12 External_Career_Site",
+    "adobe wd5 external_experienced",
+    "intel wd1 External",
+    "cisco wd5 Cisco_Careers",
+    "workday wd5 Workday",
+    "hp wd5 ExternalCareerSite",
+    "hpe wd5 Jobsathpe",
+    "mastercard wd1 CorporateCareers",
+    "paypal wd1 jobs",
+    "redhat wd5 jobs",
+    "autodesk wd1 Ext"
+  ],
+  "manuais": {
+    "Meta": "https://www.metacareers.com/jobsearch?offices[0]=Sao%20Paulo%2C%20Brazil",
+    "Uber": "https://www.uber.com/br/en/careers/list/?location=BRA-Sao%20Paulo",
+    "IBM": "https://www.ibm.com/careers/search?field_keyword_05[0]=Brazil",
+    "TikTok": "https://lifeattiktok.com/search?keyword=brazil",
+    "Dell": "https://jobs.dell.com/en/search-jobs/Brazil"
+  }
+}

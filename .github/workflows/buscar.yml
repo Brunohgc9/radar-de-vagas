@@ -1,0 +1,50 @@
+name: Buscar vagas
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      teste:
+        description: Enviar uma notificação de teste
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: buscar
+  cancel-in-progress: false
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Instalar Obscura
+        run: |
+          curl -fsSL --retry 3 -o /tmp/obscura.tar.gz https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9/obscura-x86_64-linux.tar.gz
+          echo "c96b3997f6a9993b113d3f680d4c0799583dace51bc6329803b34d9ec9c71b25  /tmp/obscura.tar.gz" | sha256sum -c
+          mkdir -p "$HOME/obscura" && tar -xzf /tmp/obscura.tar.gz -C "$HOME/obscura"
+          echo "OBSCURA=$(find "$HOME/obscura" -type f -name obscura | head -1)" >> "$GITHUB_ENV"
+      - name: Ler o estado anterior
+        run: |
+          mkdir -p dados
+          if git ls-remote --exit-code origin refs/heads/dados >/dev/null; then
+            git fetch --depth 1 origin dados
+            git show FETCH_HEAD:vagas.json > dados/vagas.json
+          else
+            [ $? -eq 2 ] || true
+          fi
+      - name: Buscar
+        run: node radar.mjs
+      - name: Publicar a lista
+        run: |
+          cd dados
+          git init -q -b dados
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vagas.json
+          git commit -qm "Lista de vagas $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dados

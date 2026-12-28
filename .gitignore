@@ -1,0 +1,6 @@
+dados/
+alertas.json
+trava
+node_modules/
+.vercel
+tmp/
